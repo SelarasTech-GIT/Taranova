@@ -1,7 +1,6 @@
-# Instruksi rombak tech stack: Taranova Group
+# Panduan & checklist migrasi tech stack: Taranova Group
 
-## Tujuan
-Source code akan diserahkan ke client dan **dipasang di server milik client**. Tidak boleh ada ketergantungan pada Supabase, Vercel, atau akun pribadi mana pun. Tampilan dan fitur harus sama dengan versi sekarang.
+Source code akan diserahkan ke client dan **dipasang di server milik client**. Tampilan dan fitur harus sama, tanpa ketergantungan pada Supabase, Vercel, atau akun pribadi, dan **tanpa sisa kode stack lama**.
 
 | Lapisan | Sekarang | Target |
 |---|---|---|
@@ -11,70 +10,117 @@ Source code akan diserahkan ke client dan **dipasang di server milik client**. T
 | ORM | Drizzle (pg) | Drizzle (mysql2) |
 | Login | Supabase Auth | Better Auth |
 | Gambar | Supabase Storage | Folder di server (volume) |
-| Deploy | Vercel | Docker Compose + reverse proxy HTTPS (Caddy) |
+| Email (opsional) | Resend | SMTP client |
+| Deploy | Vercel | Docker Compose + Caddy (HTTPS) |
 
-Asumsi: server Linux, Docker boleh dipasang. Kalau tidak, berhenti dan tanyakan.
+Asumsi: server Linux dan Docker boleh dipasang. Kalau tidak, berhenti dan tanyakan.
 
 ## Aturan kerja
-- Kerjakan hanya di repo baru ini. Jangan mengubah proyek lama, repo GitHub lama, atau Vercel.
-- Supabase lama **hanya boleh dibaca** (untuk memindahkan data).
-- Baca `apps/frontend/AGENTS.md` dan dokumentasi di `node_modules/next/dist/docs/` sebelum mengubah kode Next.js. Versi ini memakai `cacheComponents` dan `'use cache'`.
-- Cek dokumentasi versi terbaru Express, Better Auth, dan Drizzle MySQL. Jangan mengandalkan ingatan.
-- Rahasia hanya di file `.env` (tidak di-commit), tidak ditampilkan di output.
-- Kerjakan per tahap, uji, lalu commit. Jangan push tanpa diminta.
+- Kerjakan hanya di repo baru. Jangan mengubah proyek lama, repo GitHub lama, atau Vercel.
+- Supabase lama **hanya boleh dibaca**.
+- Baca `apps/frontend/AGENTS.md` dan `node_modules/next/dist/docs/` sebelum mengubah kode Next.js (`cacheComponents`, `'use cache'`).
+- Cek dokumentasi terbaru Express, Better Auth, dan Drizzle MySQL.
+- Rahasia hanya di `.env`, tidak di-commit dan tidak ditampilkan.
+- Satu tahap, uji, commit. Jangan push tanpa diminta.
 
 ## Perilaku yang harus dipertahankan
 
-### API (alamat dan bentuk respons sama)
 | Endpoint | Akses | Catatan |
 |---|---|---|
 | `GET /api/health` | publik | `{ok:true}` |
-| `GET /api/content/:locale` | publik | `de`/`en`, objek per section, `Cache-Control: no-store` |
-| `GET`, `PUT /api/admin/content/:locale/:key` | admin | key: site, hero, services, team, process, roles, requirements, references, contact, enquiryPage, legal. Setelah PUT panggil `/api/revalidate` di frontend |
-| `POST /api/enquiry` | publik | validasi Zod, honeypot `website`, `consent` wajib, 201 |
+| `GET /api/content/:locale` | publik | `de`/`en`, `Cache-Control: no-store` |
+| `GET`, `PUT /api/admin/content/:locale/:key` | admin | key: site, hero, services, team, process, roles, requirements, references, contact, enquiryPage, legal. Setelah PUT panggil `/api/revalidate` |
+| `POST /api/enquiry` | publik | Zod, honeypot `website`, `consent` wajib, 201 |
 | `GET`, `PATCH`, `DELETE /api/admin/enquiries[/:id]` | admin | id bukan UUID: 400 |
 | `POST /api/admin/upload` | admin | field `file`, respons `{url}` |
 | `GET /api/admin/me` | admin | `{expiresAt, maxHours}` |
 
-### Login dan keamanan
-- Tanpa pendaftaran publik. Admin dibuat lewat skrip. Hanya role `admin` yang boleh mengakses endpoint admin (401 tanpa sesi, 403 bukan admin).
-- Sesi maksimal 8 jam sejak login (`ADMIN_SESSION_MAX_HOURS`), tidak diperpanjang oleh aktivitas. Lewat batas: 401 `{error:"session_expired"}` dan sesi dicabut.
-- Logout otomatis 30 menit idle, ganti password (min 12, huruf dan angka), keluar di semua perangkat. **Tanpa MFA.**
-- Batasi percobaan login (rate limit).
+- Tanpa pendaftaran publik. Tanpa sesi: 401. Bukan admin: 403. **Tanpa MFA.**
+- Sesi maksimal 8 jam sejak login (`ADMIN_SESSION_MAX_HOURS`), tidak diperpanjang. Lewat batas: 401 `session_expired`.
+- Idle logout 30 menit, ganti password (min 12, huruf dan angka), keluar di semua perangkat, rate limit login.
 - CORS hanya `CORS_ORIGINS` dan `FRONTEND_URL`.
-- Upload: jenis ditentukan dari isi file (JPG, PNG, WebP, AVIF), SVG ditolak, maksimal 4 MB, nama file acak.
-- Pertahankan header keamanan di `apps/frontend/next.config.ts`, sesuaikan CSP dan `images.remotePatterns` ke domain sendiri.
+- Upload: jenis dari isi file (JPG, PNG, WebP, AVIF), SVG ditolak, maksimal 4 MB, nama acak.
+- Header keamanan di `next.config.ts` tetap ada.
+- `/` Jerman, `/en` Inggris, 6 halaman legal. `lib/orderLike.ts` tetap dipakai (MySQL juga tidak menjaga urutan kunci JSON).
+- Admin: editor section, upload, daftar enquiry + **Export to Excel**, tab Account. Kartu Roles: gambar + label.
 
-### Konten dan tampilan
-- Dua bahasa: `/` Jerman, `/en` Inggris. Halaman legal: `/impressum`, `/datenschutz`, `/cookies`, `/en/legal-notice`, `/en/privacy-policy`, `/en/cookie-policy`.
-- Konten disimpan sebagai JSON per (key, locale). MySQL juga tidak menjaga urutan kunci JSON, jadi `lib/orderLike.ts` tetap dipakai.
-- Dashboard admin: editor semua section, upload gambar, daftar enquiry dengan **Export to Excel** (`lib/xlsx.ts`), tab Account.
-- Kartu Roles hanya gambar dan label (label tampil saat gambar lambat atau gagal).
+## Checklist
 
-## File yang bergantung pada Supabase
-- Backend: `src/auth.ts`, `src/db/index.ts`, `src/db/schema.ts`, `src/routes/upload.ts`, `scripts/seed.ts`, `scripts/set-admin-password.ts`
-- Frontend: `src/lib/supabase.ts`, `src/lib/adminApi.ts`, `src/components/admin/AdminApp.tsx`, `src/components/admin/Account.tsx`, `next.config.ts`
+### 0. Persiapan
+- [ ] Jawaban client: domain, versi Linux, MySQL/web server yang sudah ada, SMTP, perawat server
+- [ ] Catat data lama: jumlah section per bahasa, jumlah enquiry, jumlah file gambar
+- [ ] Hasil build dan lint sebelum diubah: bersih
 
-## Tahapan
-1. **Express:** pindahkan route dan middleware. Tambahkan script `build` dan `start` untuk produksi.
-2. **MySQL:** skema Drizzle MySQL, migrasi tersimpan di repo, MySQL lokal lewat Docker.
-3. **Better Auth:** server dan klien, tabel auth, skrip buat admin dan reset password.
-4. **Gambar:** simpan di folder volume, sajikan dengan `X-Content-Type-Options: nosniff`.
-5. **Pindah data:** skrip yang membaca Supabase lama (konten, enquiry, file gambar), menyimpannya ke server baru, dan **mengganti semua URL gambar** di dalam JSON. Bisa dijalankan ulang tanpa menduplikasi data.
-6. **Paket serah terima:** Dockerfile, `docker-compose.yml` (frontend, backend, MySQL, Caddy), `.env.example`, skrip backup database dan gambar, `README.md` panduan pasang, update, backup, dan restore.
+### 1. Express
+- [ ] Route dan middleware dipindah, alamat API sama
+- [ ] Script `build` dan `start` untuk produksi
+- [ ] Semua endpoint diuji
 
-## Selesai bila
-- `docker compose up` dari clone bersih menghasilkan situs yang jalan.
-- Teruji: baca dan simpan semua section di DE dan EN, perubahan tampil di web, login, sesi kedaluwarsa, 401/403, ganti password, upload (termasuk file palsu dan terlalu besar), enquiry, export Excel, 40 permintaan serentak, restart container tanpa kehilangan data.
-- Typecheck, lint, dan build bersih.
-- Tidak ada sisa referensi Supabase atau Vercel selain di skrip pindah data.
+### 2. MySQL
+- [ ] Skema `mysqlTable`, migrasi tersimpan di repo
+- [ ] Driver `mysql2`, MySQL lewat Docker
+- [ ] Upsert konten dan CRUD enquiry diuji, termasuk 40 permintaan serentak
 
-## Belum diketahui (tanyakan ke client)
-- Domain website dan API.
-- Versi Linux, dan apakah sudah ada MySQL atau web server.
-- SMTP untuk email (tanpa itu, reset password hanya lewat skrip).
-- Siapa yang merawat server dan backup.
+### 3. Better Auth
+- [ ] Server, klien, dan tabel auth
+- [ ] Skrip buat admin dan reset password
+- [ ] 401/403, sesi kedaluwarsa, ganti password, rate limit diuji
 
-## Catatan untuk serah terima
-- Teks Datenschutz masih menyebut Microsoft Forms, Microsoft 365, Vercel, dan Supabase. Perbarui sesuai server client dan minta ditinjau penasihat hukum.
-- Placeholder `[…]` di halaman legal dan kontak belum diisi.
+### 4. Gambar
+- [ ] Disimpan di volume, disajikan dengan `nosniff`
+- [ ] File palsu, SVG, dan terlalu besar ditolak
+- [ ] `images.remotePatterns` dan CSP memakai domain sendiri
+
+### 5. Pindah data (`tools/migrate-data/`)
+- [ ] Konten, enquiry, dan file gambar dipindah
+- [ ] Semua URL gambar lama di JSON diganti
+- [ ] Bisa dijalankan ulang tanpa duplikat
+- [ ] Jumlah data cocok dengan tahap 0
+
+### 6. Pembersihan stack lama
+
+**Paket** (hapus, lalu buat ulang `package-lock.json`):
+- [ ] backend: `hono`, `@hono/node-server`, `@supabase/supabase-js`, `postgres`
+- [ ] frontend: `@supabase/supabase-js`
+
+**File dan kode:**
+- [ ] `apps/frontend/src/lib/supabase.ts` dihapus
+- [ ] `apps/backend`: `src/auth.ts`, `src/db/*`, `src/routes/*`, `src/index.ts`, `src/dev.ts`, `drizzle.config.ts`, `scripts/*` bebas Supabase, Hono, dan Postgres
+- [ ] `src/notify.ts`: Resend diganti SMTP, atau fitur email dihapus
+- [ ] Sisa akal-akalan build Vercel dihapus: `export default app`, `/// <reference types="node" />`, `typeRoots`
+- [ ] Frontend: `AdminApp.tsx`, `Account.tsx`, `adminApi.ts`, `next.config.ts`
+- [ ] Komentar yang menyebut stack lama (misalnya di `lib/orderLike.ts`)
+
+**Konfigurasi dan dokumen:**
+- [ ] Env var `SUPABASE_*`, `NEXT_PUBLIC_SUPABASE_*`, `RESEND_API_KEY` hilang dari `.env.example`
+- [ ] Tidak ada `vercel.json`, `.vercel/`, `.env.vercel`, `.admin-initial-password`
+- [ ] README (root, backend, frontend) ditulis ulang; baris Vercel di `.gitignore` dihapus
+- [ ] File `.env` lama tidak ikut diserahkan
+
+**Verifikasi** (jalankan dari root; keduanya harus **tanpa hasil**):
+```
+git grep -n -I -i -E 'supabase|vercel|postgres|pg-core|pgTable|resend' -- . ':!MIGRATION.md' ':!tools/migrate-data' ':!*package-lock.json'
+git grep -n -I -i -w 'hono' -- . ':!MIGRATION.md' ':!*package-lock.json'
+```
+Lalu di `apps/backend` dan `apps/frontend`, harus `(empty)`:
+```
+npm ls --omit=dev hono @hono/node-server @supabase/supabase-js postgres
+```
+- [ ] Ketiga pemeriksaan bersih
+- [ ] Setelah data final dipindah: `tools/migrate-data/` **dihapus**, perintah pertama diulang tanpa pengecualian folder itu
+- [ ] `MIGRATION.md` dihapus sebelum diserahkan
+
+### 7. Paket serah terima
+- [ ] Dockerfile, `docker-compose.yml` (frontend, backend, MySQL, Caddy), `.env.example`
+- [ ] Skrip backup dan restore database serta gambar, sudah dicoba
+- [ ] README: pasang, update, backup, restore, buat admin
+- [ ] `docker compose up` dari clone bersih berhasil
+- [ ] Restart container tanpa kehilangan data
+- [ ] Typecheck, lint, build bersih
+- [ ] Riwayat git diperiksa (atau mulai riwayat baru) agar tidak membawa data pribadi atau rahasia
+- [ ] Semua kunci dan password baru di server client
+
+## Sebelum rilis (urusan konten)
+- [ ] Datenschutz masih menyebut Microsoft Forms/Microsoft 365: sesuaikan dengan server client, tinjau penasihat hukum
+- [ ] Placeholder `[…]` di halaman legal dan kontak diisi
+- [ ] Putuskan apakah embed Microsoft Forms (`FormEmbed.tsx`, `lib/forms.ts`, `formUrl`) masih diperlukan; kalau tidak, hapus
