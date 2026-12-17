@@ -5,6 +5,7 @@ import { legalDe } from "./legal";
 export const defaultsDe: Content = {
   ...defaults,
   site: {
+    logo: { hint: "Logo" },
     name: "Taranova Group",
     legalName: "Taranova Group GmbH",
     address: "Freiheitstr. 34, 52351 Düren, Deutschland",
@@ -118,8 +119,9 @@ export const defaultsDe: Content = {
       label: "Erfolgreiche Azubis",
       quote: "[Zitat eines Ausbildungsbetriebs oder Azubis, mit Name, Betrieb und Foto]",
       author: "Vorname, Beruf, Betrieb, Ort",
+      image: { hint: "Foto" },
     },
-    video: { title: "Informationsvideo für Betriebe", hint: "Platzhalter: kurzer Erklärfilm, 90 Sekunden" },
+    video: { title: "Informationsvideo für Betriebe", hint: "Platzhalter: kurzer Erklärfilm, 90 Sekunden", url: "", file: "" },
   },
   contact: {
     title: "Sprechen Sie mit uns über Ihre offenen Ausbildungsplätze.",

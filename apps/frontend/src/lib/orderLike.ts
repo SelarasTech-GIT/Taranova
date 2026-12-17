@@ -1,6 +1,6 @@
 /**
  * Urutkan kunci objek mengikuti `template` (urutan penulisan di kode), secara rekursif.
- * Perlu karena Postgres jsonb tidak menyimpan urutan kunci (mengurutkan dari kunci terpendek),
+ * Perlu karena kolom JSON MySQL tidak menyimpan urutan kunci (disusun ulang oleh database),
  * sehingga editor admin menampilkan "text" sebelum "title".
  * Kunci yang tidak ada di template ditaruh di akhir; array memakai bentuk elemen template.
  */

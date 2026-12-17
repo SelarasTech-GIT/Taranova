@@ -1,8 +1,7 @@
 import { API } from "./config";
 
 export type EnquiryInput = {
-  company: string; contact: string; email: string; phone?: string;
-  occupations?: string; places?: string; start?: string; message?: string; consent: boolean;
+  company: string; contact: string; email: string; phone?: string; message?: string; consent: boolean;
 };
 
 export async function submitEnquiry(data: EnquiryInput): Promise<{ ok: boolean }> {

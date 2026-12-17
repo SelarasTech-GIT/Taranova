@@ -1,0 +1,10 @@
+{
+  // Konfigurasi `npm run build`: hasil JavaScript untuk produksi di dist/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext", "moduleResolution": "NodeNext",
+    "noEmit": false, "rewriteRelativeImportExtensions": true,
+    "rootDir": "src", "outDir": "dist"
+  },
+  "include": ["src"]
+}

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Content } from "@/content/home";
 import { AvatarSlot, Container, Eyebrow, H2, ImageSlot } from "../ui/primitives";
+import { VideoBox } from "./VideoBox";
 
 export function References({ data: r }: { data: Content["references"] }) {
   return (
@@ -19,8 +20,8 @@ export function References({ data: r }: { data: Content["references"] }) {
         </div>
 
         <div className="mb-14 flex flex-wrap gap-5">
-          {r.gallery.map((g) => (
-            <div key={g.caption} className="min-w-0 flex-[1_1_280px]">
+          {r.gallery.map((g, i) => (
+            <div key={i} className="min-w-0 flex-[1_1_280px]">
               <ImageSlot image={g.image} ratio="3 / 2" />
               <p className="m-0 mt-2.5 text-sm text-ink-2">{g.caption}</p>
             </div>
@@ -32,17 +33,13 @@ export function References({ data: r }: { data: Content["references"] }) {
             <p className="m-0 mb-4 text-[12px] uppercase tracking-[0.2em] text-gold-text">{r.testimonial.label}</p>
             <p className="m-0 mb-4 font-serif text-[22px] leading-[1.4]">{r.testimonial.quote}</p>
             <div className="flex items-center gap-3">
-              <AvatarSlot />
+              {r.testimonial.image?.src ? (
+                <Image src={r.testimonial.image.src} alt={r.testimonial.image.alt ?? ""} width={48} height={48} className="h-12 w-12 flex-none rounded-full object-cover" />
+              ) : <AvatarSlot />}
               <p className="m-0 text-sm text-ink-2">{r.testimonial.author}</p>
             </div>
           </div>
-          <div className="flex min-h-[220px] flex-[1_1_480px] flex-col items-center justify-center gap-4 rounded-xl border border-navy-line border-t-gold bg-navy-deep p-8">
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-gold">
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#C08E43" /></svg>
-            </span>
-            <p className="m-0 font-medium text-white">{r.video.title}</p>
-            <p className="m-0 text-[13px] text-mist">{r.video.hint}</p>
-          </div>
+          <VideoBox video={r.video} />
         </div>
       </Container>
     </section>

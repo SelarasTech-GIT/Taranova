@@ -26,7 +26,7 @@ export function Hero({ data: hero, locale }: { data: Content["hero"]; locale: Lo
             <div className="rounded-xl border border-t border-navy-line border-t-gold bg-navy-deep p-8 shadow-sm">
               <p className="m-0 mb-2 text-[12px] uppercase tracking-[0.2em] text-gold">{hero.pathTitle}</p>
               {hero.path.map((p, i) => (
-                <div key={p.title} className={`flex justify-between gap-4 border-t border-navy-line py-4 ${i === hero.path.length - 1 ? "pb-0" : ""}`}>
+                <div key={i} className={`flex justify-between gap-4 border-t border-navy-line py-4 ${i === hero.path.length - 1 ? "pb-0" : ""}`}>
                   <div>
                     <p className="m-0 mb-0.5 font-medium text-white">{p.title}</p>
                     <p className="m-0 text-sm text-mist">{p.text}</p>
@@ -40,12 +40,12 @@ export function Hero({ data: hero, locale }: { data: Content["hero"]; locale: Lo
         <div className="mt-14 border-t border-navy-line pt-5">
           <p className="m-0 mb-3 text-[12px] uppercase tracking-[0.2em] text-gold">{hero.industriesLabel}</p>
           <div className="flex flex-wrap gap-2.5">
-            {hero.industries.map((i) => (
-              <span key={i} className="rounded-full border border-navy-line bg-white/[0.04] px-3.5 py-1.5 text-sm text-sand-text">{i}</span>
+            {hero.industries.map((i, n) => (
+              <span key={n} className="rounded-full border border-navy-line bg-white/[0.04] px-3.5 py-1.5 text-sm text-sand-text">{i}</span>
             ))}
           </div>
           <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-[13px] text-mist">
-            {hero.badges.map((b) => <span key={b}>{b}</span>)}
+            {hero.badges.map((b, i) => <span key={i}>{b}</span>)}
           </div>
         </div>
       </Container>

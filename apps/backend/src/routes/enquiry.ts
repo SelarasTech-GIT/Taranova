@@ -1,8 +1,9 @@
-import { Hono } from "hono";
+import { Router } from "express";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db/index.ts";
 import { requireAdmin } from "../auth.ts";
+import { jsonBody } from "../http.ts";
 import { sendEnquiryMail } from "../notify.ts";
 
 const input = z.object({
@@ -18,35 +19,38 @@ const input = z.object({
   website: z.string().optional(), // honeypot
 });
 
-export const publicEnquiry = new Hono();
-publicEnquiry.post("/", async (c) => {
-  const parsed = input.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ error: "invalid", issues: parsed.error.flatten().fieldErrors }, 400);
+export const publicEnquiry = Router();
+publicEnquiry.post("/", jsonBody, async (req, res) => {
+  const parsed = input.safeParse(req.body);
+  if (!parsed.success) return void res.status(400).json({ error: "invalid", issues: parsed.error.flatten().fieldErrors });
   const d = parsed.data;
-  if (d.website) return c.json({ ok: true }); // bot: pura-pura sukses
+  if (d.website) return void res.json({ ok: true }); // bot: pura-pura sukses
   await db.insert(schema.enquiries).values({
     company: d.company, contact: d.contact, email: d.email, phone: d.phone || null,
     occupations: d.occupations || null, places: d.places || null,
     startDate: d.start || null, message: d.message || null,
   });
-  await sendEnquiryMail({ company: d.company, contact: d.contact, email: d.email, phone: d.phone, occupations: d.occupations, places: d.places, start: d.start, message: d.message });
-  return c.json({ ok: true }, 201);
+  void sendEnquiryMail({ company: d.company, contact: d.contact, email: d.email, phone: d.phone, occupations: d.occupations, places: d.places, start: d.start, message: d.message });
+  res.status(201).json({ ok: true });
 });
 
-export const adminEnquiry = new Hono();
-adminEnquiry.use("*", requireAdmin);
+export const adminEnquiry = Router();
+adminEnquiry.use(requireAdmin);
 const idSchema = z.string().uuid();
-adminEnquiry.get("/", async (c) =>
-  c.json(await db.select().from(schema.enquiries).orderBy(desc(schema.enquiries.createdAt))));
-adminEnquiry.patch("/:id", async (c) => {
-  if (!idSchema.safeParse(c.req.param("id")).success) return c.json({ error: "invalid id" }, 400);
-  const body = z.object({ handled: z.boolean() }).safeParse(await c.req.json().catch(() => null));
-  if (!body.success) return c.json({ error: "invalid" }, 400);
-  await db.update(schema.enquiries).set({ handled: body.data.handled }).where(eq(schema.enquiries.id, c.req.param("id")));
-  return c.json({ ok: true });
+adminEnquiry.get("/", async (_req, res) => {
+  res.json(await db.select().from(schema.enquiries).orderBy(desc(schema.enquiries.createdAt)));
 });
-adminEnquiry.delete("/:id", async (c) => {
-  if (!idSchema.safeParse(c.req.param("id")).success) return c.json({ error: "invalid id" }, 400);
-  await db.delete(schema.enquiries).where(eq(schema.enquiries.id, c.req.param("id")));
-  return c.json({ ok: true });
+adminEnquiry.patch("/:id", jsonBody, async (req, res) => {
+  const id = idSchema.safeParse(req.params.id);
+  if (!id.success) return void res.status(400).json({ error: "invalid id" });
+  const body = z.object({ handled: z.boolean() }).safeParse(req.body);
+  if (!body.success) return void res.status(400).json({ error: "invalid" });
+  await db.update(schema.enquiries).set({ handled: body.data.handled }).where(eq(schema.enquiries.id, id.data));
+  res.json({ ok: true });
+});
+adminEnquiry.delete("/:id", async (req, res) => {
+  const id = idSchema.safeParse(req.params.id);
+  if (!id.success) return void res.status(400).json({ error: "invalid id" });
+  await db.delete(schema.enquiries).where(eq(schema.enquiries.id, id.data));
+  res.json({ ok: true });
 });

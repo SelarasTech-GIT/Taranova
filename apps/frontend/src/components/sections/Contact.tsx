@@ -39,7 +39,7 @@ export function Contact({ contact, site, locale }: { contact: Content["contact"]
       <Container>
         <div className="flex flex-wrap gap-14">
           <div className="min-w-0 flex-[1_1_380px]">
-            <Mark className="mb-8" />
+            <Mark className="mb-8" logo={site.logo?.src} />
             <h2 className="m-0 mb-4 font-serif text-[40px] font-normal leading-[1.15] text-white max-sm:text-[30px]">{contact.title}</h2>
             <p className="m-0 mb-8 max-w-[460px] text-mist">{contact.text}</p>
             <ImageSlot image={contact.image} ratio="16 / 9" tone="dark" className="mb-7 max-w-[460px]" />

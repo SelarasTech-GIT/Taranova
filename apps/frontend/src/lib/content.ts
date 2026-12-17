@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { API } from "./config";
+import { API_INTERNAL } from "./config";
 import { defaultsFor } from "@/content/defaults";
+import { applyLocked } from "./contentRules";
 import type { Content } from "@/content/home";
 import type { Locale } from "./i18n";
 
@@ -14,10 +15,10 @@ export async function getContent(locale: Locale = "de"): Promise<Content> {
   // (Next.js membatalkan fungsi cache yang berjalan > ~50 detik). Gagal = pakai teks bawaan.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await fetch(`${API}/api/content/${locale}`, { signal: AbortSignal.timeout(8000) });
+      const r = await fetch(`${API_INTERNAL}/api/content/${locale}`, { signal: AbortSignal.timeout(8000) });
       if (!r.ok) continue;
       const data = (await r.json()) as Partial<Content>;
-      return { ...defaults, ...data };
+      return applyLocked({ ...defaults, ...data }, defaults);
     } catch {
       // coba lagi sekali
     }

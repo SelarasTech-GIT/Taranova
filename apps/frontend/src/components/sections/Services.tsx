@@ -14,7 +14,7 @@ export function Services({ data: services }: { data: Content["services"] }) {
           {services.items.map((s, i) => {
             const last = i === services.items.length - 1;
             return (
-              <div key={s.title} className={`flex justify-between gap-4 ${i === 0 ? "pb-5" : last ? "pt-5" : "py-5"} ${last ? "" : "border-b border-line"}`}>
+              <div key={i} className={`flex justify-between gap-4 ${i === 0 ? "pb-5" : last ? "pt-5" : "py-5"} ${last ? "" : "border-b border-line"}`}>
                 <div>
                   <p className="m-0 mb-1 font-semibold">{s.title}</p>
                   <p className="m-0 text-ink-2">{s.text}</p>

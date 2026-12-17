@@ -1,20 +1,21 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
-const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"; // kosong = domain yang sama
+const apiInternal = process.env.API_INTERNAL_URL || api || "http://localhost:4000";
 
 // Content-Security-Policy. 'unsafe-inline' pada script diperlukan oleh skrip bawaan Next.js (tanpa nonce);
 // pengetatan lebih lanjut (nonce) bisa menyusul.
-const csp = [
+const cspFor = (frameAncestors: string) => [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${api} https://*.supabase.co${isDev ? " ws: http://localhost:*" : ""}`,
-  // Formulir Microsoft Forms yang disematkan (lihat src/lib/forms.ts)
-  "frame-src https://forms.office.com https://forms.cloud.microsoft https://forms.microsoft.com",
-  "frame-ancestors 'none'", // halaman ini tidak boleh disematkan di situs lain (clickjacking)
+  `connect-src 'self' ${api}${isDev ? " ws: http://localhost:*" : ""}`,
+  // 'self' = pratinjau editor admin; YouTube/Vimeo = video Referenzen; lainnya: formulir Microsoft Forms yang disematkan (lihat src/lib/forms.ts)
+  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://forms.office.com https://forms.cloud.microsoft https://forms.microsoft.com",
+  `frame-ancestors ${frameAncestors}`, // tidak boleh disematkan di situs lain (clickjacking)
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
@@ -22,7 +23,7 @@ const csp = [
 ].join("; ");
 
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
+  { key: "Content-Security-Policy", value: cspFor("'none'") },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -31,7 +32,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Pratinjau editor admin: hanya boleh tampil dalam iframe dari domain sendiri (aturan terakhir menimpa).
+      { source: "/admin/preview", headers: [
+        { key: "Content-Security-Policy", value: cspFor("'self'") },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      ] },
+    ];
   },
   async redirects() {
     return [
@@ -40,11 +48,16 @@ const nextConfig: NextConfig = {
       { source: "/en/cookies", destination: "/en/cookie-policy", permanent: true },
     ];
   },
-  /* config options here */
+  // Gambar yang diupload disimpan oleh API; situs menyajikannya dari domainnya sendiri.
+  async rewrites() {
+    return [{ source: "/uploads/:path*", destination: `${apiInternal}/uploads/:path*` }];
+  },
+  // Sembunyikan ikon "N" Next.js Dev Tools di pojok layar saat `npm run dev` (error tetap ditampilkan).
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
+    localPatterns: [{ pathname: "/uploads/**", search: "" }],
   },
   turbopack: {
     rules: {

@@ -4,7 +4,12 @@ import type { Img } from "@/content/home";
 
 export const SERIF = "font-serif";
 
-export function Mark({ size = 28, className = "" }: { size?: number; className?: string }) {
+/** Logo perusahaan (diupload di dashboard), atau tanda "T" bila belum ada. */
+export function Mark({ size = 28, className = "", logo }: { size?: number; className?: string; logo?: string }) {
+  if (logo) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={logo} alt="" className={`inline-block w-auto max-w-[180px] object-contain ${className}`} style={{ height: size }} />;
+  }
   return (
     <span
       className={`inline-flex items-center justify-center rounded-md border-[1.5px] border-gold font-serif font-semibold text-gold ${className}`}

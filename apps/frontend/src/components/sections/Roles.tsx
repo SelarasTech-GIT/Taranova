@@ -10,8 +10,8 @@ export function Roles({ data: roles }: { data: Content["roles"] }) {
         <H2>{roles.title}</H2>
         <p className="m-0 mb-12 max-w-[680px] text-ink-2">{roles.text}</p>
         <div className="flex flex-wrap gap-6">
-          {roles.cards.map((c) => (
-            <RoleCard key={c.label} src={c.image?.src} label={c.label} />
+          {roles.cards.map((c, i) => (
+            <RoleCard key={i} src={c.image?.src} label={c.label} />
           ))}
         </div>
       </Container>

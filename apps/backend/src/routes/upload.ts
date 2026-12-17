@@ -1,12 +1,10 @@
-import { Hono } from "hono";
-import { createClient } from "@supabase/supabase-js";
+import { Router, type RequestHandler } from "express";
+import multer from "multer";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { requireAdmin } from "../auth.ts";
+import { UPLOAD_DIR, UPLOAD_URL } from "../uploads.ts";
 
-const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-});
-
-// Batas isi permintaan Vercel Functions ±4,5 MB, jadi batas file di bawahnya.
 export const MAX_BYTES = 4 * 1024 * 1024;
 
 /** Jenis gambar ditentukan dari ISI file (magic bytes), bukan dari header yang bisa dipalsukan. SVG sengaja tidak diizinkan. */
@@ -19,21 +17,29 @@ export function sniffImage(b: Uint8Array): { type: string; ext: string } | null 
   return null;
 }
 
-export const upload = new Hono();
-upload.use("*", requireAdmin);
-upload.post("/", async (c) => {
-  const declared = Number(c.req.header("content-length") ?? 0);
-  if (declared > MAX_BYTES + 64 * 1024) return c.json({ error: "file too large (max 4 MB)" }, 413);
-  const form = await c.req.formData().catch(() => null);
-  const file = form?.get("file");
-  if (!(file instanceof File)) return c.json({ error: "file required" }, 400);
-  if (file.size > MAX_BYTES) return c.json({ error: "file too large (max 4 MB)" }, 413);
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const kind = sniffImage(bytes);
-  if (!kind) return c.json({ error: "unsupported image (use JPG, PNG, WebP or AVIF)" }, 400);
-  const path = `${new Date().getFullYear()}/${crypto.randomUUID()}.${kind.ext}`;
-  const { error } = await admin.storage.from("media").upload(path, bytes, { contentType: kind.type });
-  if (error) return c.json({ error: error.message }, 500);
-  const { data } = admin.storage.from("media").getPublicUrl(path);
-  return c.json({ url: data.publicUrl }, 201);
+const TOO_LARGE = { error: "file too large (max 4 MB)" };
+const form = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: 1, fields: 5, parts: 6 } }).single("file");
+
+const readFile: RequestHandler = (req, res, next) => {
+  if (Number(req.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) return void res.status(413).json(TOO_LARGE);
+  form(req, res, (err?: unknown) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") return void res.status(413).json(TOO_LARGE);
+    res.status(400).json({ error: "file required" });
+  });
+};
+
+export const upload = Router();
+upload.use(requireAdmin);
+upload.post("/", readFile, async (req, res) => {
+  const file = req.file;
+  if (!file) return void res.status(400).json({ error: "file required" });
+  const kind = sniffImage(file.buffer);
+  if (!kind) return void res.status(400).json({ error: "unsupported image (use JPG, PNG, WebP or AVIF)" });
+  const year = String(new Date().getFullYear());
+  const name = `${crypto.randomUUID()}.${kind.ext}`;
+  await mkdir(join(UPLOAD_DIR, year), { recursive: true });
+  await writeFile(join(UPLOAD_DIR, year, name), file.buffer, { flag: "wx" });
+  // Alamat relatif: tetap berlaku walau domain diganti. Frontend meneruskan /uploads/* ke API ini.
+  res.status(201).json({ url: `${UPLOAD_URL}/${year}/${name}` });
 });

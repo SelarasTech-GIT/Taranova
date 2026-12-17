@@ -30,12 +30,10 @@ export const ui = {
     photo: "Photo placeholder",
     form: {
       company: "Company *", contactPerson: "Contact person *", email: "Email *", phone: "Phone (optional)",
-      occupations: "Training occupation(s) *", places: "Number of training places", start: "Preferred start date",
       message: "Message (optional)", consent: "I agree that Taranova uses my details to handle this enquiry. [Privacy policy](/datenschutz)",
-      placesOptions: ["1", "2 to 5", "6 to 10", "More than 10"],
       send: "Send enquiry", sending: "Sending…", backHomeLink: "Back to home page",
       errCompany: "Please enter your company.", errContact: "Please enter a contact person.",
-      errEmail: "Please enter a valid email.", errOccupations: "Please enter at least one occupation.",
+      errEmail: "Please enter a valid email.",
       errConsent: "Consent is required.", errGeneric: "Something went wrong. Please try again.",
     },
     contact: {
@@ -57,12 +55,10 @@ export const ui = {
     photo: "Platzhalter für Foto",
     form: {
       company: "Unternehmen *", contactPerson: "Ansprechperson *", email: "E-Mail *", phone: "Telefon (optional)",
-      occupations: "Ausbildungsberuf(e) *", places: "Anzahl Ausbildungsplätze", start: "Gewünschter Starttermin",
       message: "Nachricht (optional)", consent: "Ich stimme zu, dass Taranova meine Angaben zur Bearbeitung der Anfrage verwendet. [Datenschutzerklärung](/datenschutz)",
-      placesOptions: ["1", "2 bis 5", "6 bis 10", "Mehr als 10"],
       send: "Anfrage senden", sending: "Wird gesendet…", backHomeLink: "Zurück zur Startseite",
       errCompany: "Bitte geben Sie Ihr Unternehmen an.", errContact: "Bitte geben Sie eine Ansprechperson an.",
-      errEmail: "Bitte geben Sie eine gültige E-Mail-Adresse an.", errOccupations: "Bitte geben Sie mindestens einen Beruf an.",
+      errEmail: "Bitte geben Sie eine gültige E-Mail-Adresse an.",
       errConsent: "Die Einwilligung ist erforderlich.", errGeneric: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     },
     contact: {

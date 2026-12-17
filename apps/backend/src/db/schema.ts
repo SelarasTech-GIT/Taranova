@@ -1,27 +1,33 @@
-import { boolean, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, char, datetime, json, mysqlTable, primaryKey, text, varchar } from "drizzle-orm/mysql-core";
+
+// Waktu diisi aplikasi (UTC), tidak bergantung pada zona waktu server MySQL.
+const timestamp = (name: string) => datetime(name, { fsp: 3 }).notNull().$defaultFn(() => new Date());
 
 /** Satu baris per (section, bahasa). `data` = objek section persis seperti di frontend/src/content/home.ts */
-export const siteContent = pgTable(
+export const siteContent = mysqlTable(
   "site_content",
   {
-    key: text("key").notNull(),
-    locale: text("locale").notNull().default("en"),
-    data: jsonb("data").notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    key: varchar("key", { length: 64 }).notNull(),
+    locale: varchar("locale", { length: 8 }).notNull().default("en"),
+    data: json("data").notNull(),
+    updatedAt: timestamp("updated_at"),
   },
   (t) => [primaryKey({ columns: [t.key, t.locale] })],
 );
 
-export const enquiries = pgTable("enquiries", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  company: text("company").notNull(),
-  contact: text("contact").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone"),
-  occupations: text("occupations"),
-  places: text("places"),
-  startDate: text("start_date"),
+// Panjang kolom sama dengan batas validasi di routes/enquiry.ts.
+export const enquiries = mysqlTable("enquiries", {
+  id: char("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  company: varchar("company", { length: 200 }).notNull(),
+  contact: varchar("contact", { length: 200 }).notNull(),
+  email: varchar("email", { length: 200 }).notNull(),
+  phone: varchar("phone", { length: 60 }),
+  occupations: varchar("occupations", { length: 300 }),
+  places: varchar("places", { length: 60 }),
+  startDate: varchar("start_date", { length: 100 }),
   message: text("message"),
   handled: boolean("handled").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at"),
 });
+
+export * from "./auth-schema.ts";

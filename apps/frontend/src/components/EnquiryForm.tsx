@@ -7,12 +7,12 @@ import { isEmail, submitEnquiry, type EnquiryInput } from "@/lib/enquiry";
 import { Mark } from "./ui/primitives";
 import { RichText } from "./RichText";
 
-type Errors = Partial<Record<"company" | "contact" | "email" | "occupations" | "consent", string>>;
+type Errors = Partial<Record<"company" | "contact" | "email" | "consent", string>>;
 
 const field = "min-h-12 w-full box-border rounded-lg border border-[#6B7788] bg-white px-3.5 text-navy hover:border-navy";
 const label = "text-sm font-semibold";
 
-export function EnquiryForm({ page: enquiryPage, locale }: { page: Pick<Content["enquiryPage"], "thanksTitle" | "thanksText">; locale: Locale }) {
+export function EnquiryForm({ page: enquiryPage, locale, logo }: { page: Pick<Content["enquiryPage"], "thanksTitle" | "thanksText">; locale: Locale; logo?: string }) {
   const t = ui[locale].form;
   const [errors, setErrors] = useState<Errors>({});
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -24,15 +24,13 @@ export function EnquiryForm({ page: enquiryPage, locale }: { page: Pick<Content[
     // honeypot
     if (v("website")) return setState("sent");
     const data: EnquiryInput = {
-      company: v("company"), contact: v("contact"), email: v("email"), phone: v("phone"),
-      occupations: v("occupations"), places: v("places"), start: v("start"), message: v("message"),
+      company: v("company"), contact: v("contact"), email: v("email"), phone: v("phone"), message: v("message"),
       consent: f.get("consent") === "on",
     };
     const found: Errors = {};
     if (!data.company) found.company = t.errCompany;
     if (!data.contact) found.contact = t.errContact;
     if (!isEmail(data.email)) found.email = t.errEmail;
-    if (!data.occupations) found.occupations = t.errOccupations;
     if (!data.consent) found.consent = t.errConsent;
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -43,7 +41,7 @@ export function EnquiryForm({ page: enquiryPage, locale }: { page: Pick<Content[
   if (state === "sent") {
     return (
       <div className="flex flex-col gap-4 py-6" role="status">
-        <Mark size={40} />
+        <Mark size={40} logo={logo} />
         <h2 className="m-0 font-serif text-[32px] font-normal">{enquiryPage.thanksTitle}</h2>
         <p className="m-0 text-[17px] text-ink-2">{enquiryPage.thanksText}</p>
         <Link href={localizeHref(locale, "/")} className="font-semibold">{t.backHomeLink}</Link>
@@ -76,22 +74,6 @@ export function EnquiryForm({ page: enquiryPage, locale }: { page: Pick<Content[
         <div className="flex flex-[1_1_220px] flex-col gap-1.5">
           <label htmlFor="tel" className={label}>{t.phone}</label>
           <input id="tel" name="phone" type="tel" autoComplete="tel" className={field} />
-        </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="beruf" className={label}>{t.occupations}</label>
-        <input id="beruf" name="occupations" type="text" className={field} {...aria("occupations")} />{err("occupations")}
-      </div>
-      <div className="flex flex-wrap gap-5">
-        <div className="flex flex-[1_1_220px] flex-col gap-1.5">
-          <label htmlFor="anzahl" className={label}>{t.places}</label>
-          <select id="anzahl" name="places" className={field}>
-            {t.placesOptions.map((o) => <option key={o}>{o}</option>)}
-          </select>
-        </div>
-        <div className="flex flex-[1_1_220px] flex-col gap-1.5">
-          <label htmlFor="start" className={label}>{t.start}</label>
-          <input id="start" name="start" type="text" className={field} />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">

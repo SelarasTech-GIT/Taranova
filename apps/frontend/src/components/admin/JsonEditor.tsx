@@ -1,109 +1,107 @@
 "use client";
 import { useRef, useState } from "react";
 import { adminApi } from "@/lib/adminApi";
+import { hasImage, isHidden, isImage, newItem, SHARED, type J } from "@/lib/contentRules";
+import { useAdminText, type AdminText } from "@/lib/adminText";
+import { videoEmbed } from "@/lib/video";
+import { showError, showMessage, toast } from "@/lib/alerts";
 
-export type J = string | number | boolean | null | J[] | { [k: string]: J };
+export type { J };
 type Obj = { [k: string]: J };
 
-const ICONS = ["company", "chat", "people", "contract", "shield", "arrival"];
-const SELECTS: Record<string, string[]> = { icon: ICONS, kind: ["text", "row"] };
-const LONG = new Set(["text", "quote", "note", "message", "caption", "body", "intro", "notice"]);
+const LONG = new Set(["text", "quote", "note", "message", "caption", "body", "intro", "notice", "address"]);
 
-// Nama kolom yang lebih jelas daripada nama teknis.
-const LABELS: Record<string, string> = {
-  eyebrow: "Eyebrow (small text above the title)",
-  intro: "Intro (under the title)",
-  updated: "Updated line (shown at the bottom of the page; empty = hidden)",
-  notice: "Draft notice (box at the top of the page; empty = hidden)",
-  kind: "Block type (text = heading + text, row = label + value)",
-  hint: "Placeholder label (shown while no image)",
-  formUrl: "Microsoft Forms embed URL (empty = built-in form)",
-  register: "Register line (footer)",
-};
-// Kolom yang ada di data tetapi tidak berpengaruh pada situs: disembunyikan dari editor.
-// Jalur memakai "[]" untuk isi array. (Gambar kartu Roles tidak menampilkan label placeholder: tanpa gambar, kartu memakai versi teks.)
-// Label khusus per jalur kolom (menimpa nama umum di atas).
-const PATH_LABELS: Record<string, string> = {
-  "references.video.hint": "Caption (small text under the video title)",
-  "roles.cards[].label": "Label (shown while the image loads or if it cannot load; also the image's alt text)",
-};
-const HIDDEN = new Set([
-  "references.video.url",
-  // Kartu Roles hanya memakai image + label. Kolom lama (diagram teks) tetap ada di data lama tetapi tidak berpengaruh.
-  "roles.cards[].from", "roles.cards[].flow", "roles.cards[].to", "roles.cards[].toStyle", "roles.cards[].note",
-  "roles.cards[].image.alt", "roles.cards[].image.hint",
-]);
-
-/** Objek gambar = hanya berisi hint/src/alt. Objek lain yang kebetulan punya kolom "hint" (mis. blok video) bukan gambar. */
-const isImage = (v: Obj) => typeof v.hint === "string" && Object.keys(v).every((k) => k === "hint" || k === "src" || k === "alt");
-
-const label = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 const input = "w-full rounded-lg border border-[#6B7788] bg-white px-3 py-2 text-sm text-navy";
 const btn = "rounded-md border border-line px-2.5 py-1 text-xs font-medium hover:bg-sand disabled:opacity-40";
+const fieldLabel = (t: AdminText, k: string) => t.fields[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 
-function blank(v: J): J {
-  if (typeof v === "string") return "";
-  if (typeof v === "number") return 0;
-  if (typeof v === "boolean") return false;
-  if (Array.isArray(v)) return [];
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)]));
-  return null;
-}
-
-function ImageField({ value, onChange, showHint = true, showAlt = true }: { value: Obj; onChange: (v: Obj) => void; showHint?: boolean; showAlt?: boolean }) {
+function ImageField({ value, onChange, showAlt }: { value: Obj; onChange: (v: Obj) => void; showAlt: boolean }) {
+  const { t } = useAdminText();
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
   const src = typeof value.src === "string" ? value.src : "";
   async function pick(f?: File) {
     if (!f) return;
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(f.type)) { setErr("Use a JPG, PNG, WebP or AVIF image."); return; }
-    if (f.size > 4 * 1024 * 1024) { setErr("The image is larger than 4 MB. Please use a smaller file."); return; }
-    setBusy(true); setErr("");
-    try { onChange({ ...value, src: (await adminApi.upload(f)).url }); }
-    catch (e) { setErr((e as Error).message); }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(f.type)) { void showMessage("warning", "Image type not supported", "Please choose a JPG, PNG, WebP or AVIF image. SVG and other formats can't be used."); return; }
+    if (f.size > 4 * 1024 * 1024) { void showMessage("warning", "Image too large", "Please choose an image smaller than 4 MB. You can make it smaller with any photo editor."); return; }
+    setBusy(true);
+    try { onChange({ ...value, src: (await adminApi.upload(f)).url }); void toast("Image uploaded. Click Save to publish it."); }
+    catch (e) { void showError(e); }
     setBusy(false);
   }
   return (
     <div className="flex flex-wrap items-start gap-4 rounded-lg border border-dashed border-dash p-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src ? <img src={src} alt="" className="h-24 w-32 rounded-md object-cover" /> :
-        <div className="flex h-24 w-32 items-center justify-center rounded-md bg-sand text-xs text-ink-2">No image</div>}
+      {src ? <img src={src} alt="" className="h-24 w-32 rounded-md object-contain bg-sand" /> :
+        <div className="flex h-24 w-32 items-center justify-center rounded-md bg-sand text-xs text-ink-2">{t.noImage}</div>}
       <div className="min-w-[200px] flex-1 space-y-2">
         <div className="flex gap-2">
-          <button type="button" className={btn} disabled={busy} onClick={() => ref.current?.click()}>{busy ? "Uploading…" : src ? "Replace image" : "Upload image"}</button>
-          {src && <button type="button" className={btn} onClick={() => { const n = { ...value }; delete n.src; onChange(n); }}>Remove</button>}
-          <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => pick(e.target.files?.[0])} />
+          <button type="button" className={btn} disabled={busy} onClick={() => ref.current?.click()}>{busy ? t.uploading : src ? t.replaceImage : t.uploadImage}</button>
+          {src && <button type="button" className={btn} onClick={() => { const n = { ...value }; delete n.src; onChange(n); }}>{t.removeImage}</button>}
+          <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
+        <p className="m-0 text-xs text-ink-2">{t.imageShared}</p>
         {showAlt && (
-          <label className="block text-xs text-ink-2">Alt text
+          <label className="block text-xs text-ink-2">{t.fields.alt}
             <input className={`${input} mt-1`} value={String(value.alt ?? "")} onChange={(e) => onChange({ ...value, alt: e.target.value })} />
           </label>
         )}
-        {showHint && (
-          <label className="block text-xs text-ink-2">Placeholder label (shown while no image)
-            <input className={`${input} mt-1`} value={String(value.hint ?? "")} onChange={(e) => onChange({ ...value, hint: e.target.value })} />
-          </label>
-        )}
-        {err && <p className="m-0 text-xs text-[#B42318]">{err}</p>}
+      </div>
+    </div>
+  );
+}
+
+function VideoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useAdminText();
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  async function pick(f?: File) {
+    if (!f) return;
+    if (!["video/mp4", "video/webm"].includes(f.type)) { void showMessage("warning", "Video type not supported", "Please choose an MP4 or WebM video."); return; }
+    if (f.size > 100 * 1024 * 1024) { void showMessage("warning", "Video too large", "Please choose a video smaller than 100 MB, or paste a YouTube or Vimeo link instead."); return; }
+    setBusy(true);
+    try { onChange((await adminApi.uploadVideo(f)).url); void toast("Video uploaded. Click Save to publish it."); }
+    catch (e) { void showError(e); }
+    setBusy(false);
+  }
+  return (
+    <div>
+      <p className="m-0 mb-1 text-sm font-semibold">{t.videoFile}</p>
+      <div className="flex flex-wrap items-start gap-4 rounded-lg border border-dashed border-dash p-3">
+        {value ? <video src={value} controls preload="metadata" className="h-24 w-40 rounded-md bg-black" /> :
+          <div className="flex h-24 w-40 items-center justify-center rounded-md bg-sand text-xs text-ink-2">—</div>}
+        <div className="min-w-[200px] flex-1 space-y-2">
+          <div className="flex gap-2">
+            <button type="button" className={btn} disabled={busy} onClick={() => ref.current?.click()}>{busy ? t.uploading : value ? t.replaceVideo : t.uploadVideo}</button>
+            {value && <button type="button" className={btn} onClick={() => onChange("")}>{t.removeImage}</button>}
+            <input ref={ref} type="file" accept="video/mp4,video/webm" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+          </div>
+          <p className="m-0 text-xs text-ink-2">{t.videoShared}</p>
+          </div>
       </div>
     </div>
   );
 }
 
 export function Node({ name, value, onChange, depth = 0, path = name }: { name: string; value: J; onChange: (v: J) => void; depth?: number; path?: string }) {
-  const title = PATH_LABELS[path] ?? label(name);
+  const { t } = useAdminText();
+  const tail = path.split(".").slice(-2).join(".");
+  const title = t.pathFields[path] ?? t.pathFields[tail] ?? fieldLabel(t, name);
+  const shared = SHARED.has(path) ? <span className="font-normal text-ink-2"> · {t.sameInBoth}</span> : null;
 
-  if (typeof value === "string") {
-    if (SELECTS[name]) return (
-      <label className="block text-sm font-medium">{title}
-        <select className={`${input} mt-1`} value={value} onChange={(e) => onChange(e.target.value)}>
-          {SELECTS[name].map((o) => <option key={o}>{o}</option>)}
-        </select>
+  if (typeof value === "string" && path === "references.video.file") return <VideoField value={value} onChange={onChange} />;
+  if (typeof value === "string" && path === "references.video.url") {
+    const embed = value.trim() ? videoEmbed(value) : null;
+    return (
+      <label className="block text-sm font-medium">{title}{shared}
+        <input className={`${input} mt-1`} value={value} placeholder="https://www.youtube.com/watch?v=…" onChange={(e) => onChange(e.target.value)} />
+        {value.trim() && <span className={`mt-1 block text-xs ${embed ? "text-[#067647]" : "text-[#B42318]"}`}>{embed ? t.videoLinkOk(embed.provider) : t.videoLinkInvalid}</span>}
       </label>);
+  }
+  if (typeof value === "string") {
     const long = LONG.has(name) || value.length > 90;
     return (
-      <label className="block text-sm font-medium">{title}
+      <label className="block text-sm font-medium">{title}{shared}
         {long
           ? <textarea className={`${input} mt-1`} rows={Math.min(8, Math.ceil(value.length / 70) + 1)} value={value} onChange={(e) => onChange(e.target.value)} />
           : <input className={`${input} mt-1`} value={value} onChange={(e) => onChange(e.target.value)} />}
@@ -116,38 +114,47 @@ export function Node({ name, value, onChange, depth = 0, path = name }: { name: 
     <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />{title}</label>);
 
   if (Array.isArray(value)) {
+    const linked = value.some(hasImage);
     const set = (i: number, v: J) => onChange(value.map((x, j) => (j === i ? v : x)));
     const move = (i: number, d: number) => { const a = [...value]; [a[i], a[i + d]] = [a[i + d], a[i]]; onChange(a); };
-    const add = () => onChange([...value, value.length ? blank(value[value.length - 1]) : ""]);
+    const keyOf = (item: J, i: number) => (item && typeof item === "object" && !Array.isArray(item) && typeof item.id === "string" ? item.id : i);
     return (
       <div className="space-y-3">
         <p className="m-0 text-sm font-semibold">{title} <span className="font-normal text-ink-2">({value.length})</span></p>
+        {linked && <p className="m-0 text-xs text-ink-2">{t.linkedList}</p>}
         {value.map((item, i) => (
-          <div key={i} className="rounded-lg border border-line bg-cream/60 p-3">
+          <div key={keyOf(item, i)} className="rounded-lg border border-line bg-cream/60 p-3">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider text-gold-text">#{i + 1}</span>
               <span className="flex gap-1.5">
-                <button type="button" className={btn} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                <button type="button" className={btn} disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓</button>
-                <button type="button" className={btn} onClick={() => onChange(value.filter((_, j) => j !== i))}>Delete</button>
+                <button type="button" className={btn} disabled={i === 0} onClick={() => move(i, -1)} aria-label={t.moveUp}>↑</button>
+                <button type="button" className={btn} disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label={t.moveDown}>↓</button>
+                <button type="button" className={btn} onClick={() => onChange(value.filter((_, j) => j !== i))}>{t.remove}</button>
               </span>
             </div>
             <Node name={typeof item === "string" ? "text" : "item"} value={item} onChange={(v) => set(i, v)} depth={depth + 1} path={`${path}[]`} />
           </div>
         ))}
-        <button type="button" className={btn} onClick={add}>+ Add</button>
+        <button type="button" className={btn} onClick={() => onChange([...value, newItem(value)])}>{t.add}</button>
       </div>);
   }
 
   if (value && typeof value === "object") {
     if (isImage(value)) return (
-      <div><p className="m-0 mb-1 text-sm font-semibold">{title}</p><ImageField value={value} onChange={onChange} showHint={!HIDDEN.has(`${path}.hint`)} showAlt={!HIDDEN.has(`${path}.alt`)} /></div>);
-    return (
+      <div><p className="m-0 mb-1 text-sm font-semibold">{title}</p><ImageField value={value} onChange={onChange} showAlt={!isHidden(`${path}.alt`)} /></div>);
+    const fields = (
       <div className={depth ? "space-y-3" : "space-y-5"}>
-        {Object.entries(value).filter(([k]) => (k !== "src" || !isImage(value)) && !HIDDEN.has(`${path}.${k}`)).map(([k, v]) => (
-          <Node key={k} name={k} value={v} depth={depth + 1} path={`${path}.${k}`} onChange={(nv) => onChange({ ...value, [k]: nv })} />
+        {Object.entries(value as Obj).filter(([k]) => !isHidden(`${path}.${k}`)).map(([k, v]) => (
+          <Node key={k} name={k} value={v} depth={depth + 1} path={`${path}.${k}`} onChange={(nv) => onChange({ ...(value as Obj), [k]: nv })} />
         ))}
       </div>);
+    // Kelompok bernama (mis. Testimonial, Video-Kasten): beri judul agar jelas field mana milik kotak mana.
+    if (depth === 0 || name === "item") return fields;
+    return (
+      <fieldset className="m-0 rounded-lg border border-line p-4">
+        <legend className="px-1 text-sm font-semibold">{title}</legend>
+        {fields}
+      </fieldset>);
   }
   return null;
 }

@@ -1,18 +1,13 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/mysql2";
+import mysql from "mysql2/promise";
 import * as schema from "./schema.ts";
 
-// Supabase transaction pooler (port 6543):
-// - tanpa prepared statements,
-// - tanpa pipelining (max_pipeline: 1): beberapa query di satu koneksi tanpa menunggu balasan membuat koneksi macet,
-// - beberapa koneksi + timeout agar permintaan serentak tidak saling menunggu / menggantung selamanya.
-const client = postgres(process.env.DATABASE_URL!, {
-  prepare: false,
-  max: 5,
-  max_pipeline: 1,
-  connect_timeout: 10,
-  idle_timeout: 20,
-  max_lifetime: 60 * 5,
+export const pool = mysql.createPool({
+  uri: process.env.DATABASE_URL!,
+  connectionLimit: 10,
+  connectTimeout: 10_000,
+  timezone: "Z",
+  charset: "utf8mb4",
 });
-export const db = drizzle(client, { schema });
+export const db = drizzle(pool, { schema, mode: "default" });
 export { schema };

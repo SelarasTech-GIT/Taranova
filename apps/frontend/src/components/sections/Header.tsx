@@ -3,10 +3,10 @@ import type { Content } from "@/content/home";
 import { localizeHref, ui, type Locale } from "@/lib/i18n";
 import { Container, Mark } from "../ui/primitives";
 
-export function Brand({ href, name, locale }: { href?: string; name: string; locale: Locale }) {
+export function Brand({ href, name, locale, logo }: { href?: string; name: string; locale: Locale; logo?: string }) {
   return (
     <Link href={href ?? localizeHref(locale, "/") + "#start"} className="flex items-center gap-3 text-cream no-underline hover:text-cream">
-      <Mark />
+      <Mark logo={logo} />
       <span className="font-serif text-[15px] uppercase tracking-[0.16em]">{name}</span>
     </Link>
   );
@@ -32,7 +32,7 @@ export function Header({ site, locale }: { site: Content["site"]; locale: Locale
   return (
     <header className="px-8 py-[22px] max-sm:px-5">
       <Container className="flex flex-wrap items-center justify-between gap-4">
-        <Brand name={site.name} locale={locale} />
+        <Brand name={site.name} locale={locale} logo={site.logo?.src} />
         <nav aria-label={t.mainNav} className="flex flex-wrap items-center gap-x-7 gap-y-2 text-sm">
           {site.nav.map((n) => (
             <a key={n.href} href={n.href} className="text-sand-text no-underline hover:text-white">{n.label}</a>

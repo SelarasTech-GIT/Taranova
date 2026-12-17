@@ -19,7 +19,7 @@ export function Process({ data: process }: { data: Content["process"] }) {
         <p className="m-0 mb-12 max-w-[620px] text-mist">{process.text}</p>
         <div className="flex flex-wrap gap-5">
           {process.steps.map((s, i) => (
-            <div key={s.title} className="flex-[1_1_320px] rounded-xl border border-navy-line border-t-gold bg-navy-deep p-7 shadow-sm hover:border-[#5A6B84] hover:border-t-gold">
+            <div key={i} className="flex-[1_1_320px] rounded-xl border border-navy-line border-t-gold bg-navy-deep p-7 shadow-sm hover:border-[#5A6B84] hover:border-t-gold">
               <div className="mb-4 flex items-start justify-between">
                 <p className="m-0 font-serif text-[28px] text-gold">{String(i + 1).padStart(2, "0")}</p>
                 <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C08E43" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

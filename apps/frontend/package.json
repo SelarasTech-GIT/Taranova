@@ -9,11 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "better-auth": "^1.7.30",
     "fflate": "^0.8.4",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sweetalert2": "^11.26.26"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

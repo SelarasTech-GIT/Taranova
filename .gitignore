@@ -11,10 +11,8 @@ next-env.d.ts
 .env*
 !.env.example
 *.pem
-apps/backend/.admin-initial-password
 
-# deploy & tooling lokal
-.vercel
+# tooling lokal
 .claude/settings.local.json
 
 # logs & OS/editor
@@ -27,3 +25,15 @@ npm-debug.log*
 
 # bahan mentah lokal (mockup desain dari klien)
 *.zip
+
+# cache & file sementara lokal
+.cache
+
+# gambar yang diupload saat pengembangan
+apps/backend/uploads
+
+# catatan internal migrasi (tidak untuk repo)
+MIGRATION.md
+
+# aturan AI agent yang dibuat otomatis oleh next dev
+apps/frontend/AGENTS.md

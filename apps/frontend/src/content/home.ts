@@ -5,6 +5,7 @@ export type IconKey = "company" | "chat" | "people" | "contract" | "shield" | "a
 export type Img = { src?: string; alt?: string; hint: string };
 
 export const site = {
+  logo: { hint: "Logo" } as Img,
   name: "Taranova Group",
   legalName: "Taranova Group GmbH",
   address: "Freiheitstr. 34, 52351 Düren, Germany",
@@ -126,8 +127,9 @@ export const references = {
     label: "Successful apprentices",
     quote: "[Quote from a training company or apprentice, with name, company and photo]",
     author: "First name, trade, company, place",
+    image: { hint: "Photo" } as Img,
   },
-  video: { title: "Information video for companies", hint: "Placeholder: short explainer film, 90 seconds" },
+  video: { title: "Information video for companies", hint: "Placeholder: short explainer film, 90 seconds", url: "", file: "" },
 };
 
 export const contact = {
